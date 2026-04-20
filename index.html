@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Maximizer — Credit Card Rewards Optimizer</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --chase:#0A3D8F;--chase-light:#E8F0FE;
+  --amex:#006FCF;--amex-gold:#C5A44E;--amex-light:#E6F2FF;
+  --citi:#003B70;--citi-light:#E6EEF7;
+  --cap1:#D12B2B;--cap1-light:#FDEAEA;
+  --bofa:#C41230;--bofa-blue:#003DA5;--bofa-light:#FCE8EB;
+  --discover:#FF6600;--discover-light:#FFF2E6;
+  --wells:#D71E28;--wells-gold:#FFCD41;--wells-light:#FDE8E9;
+  --bg:#F5F6F8;--surface:#FFFFFF;--text:#16172B;--text2:#5A5A78;--text3:#9494AA;
+  --border:#E2E4EC;--accent:#0A3D8F;--accent-light:#E8F0FE;
+  --green:#0E8345;--green-light:#E6F5ED;
+  --radius:14px;--radius-sm:10px;--shadow:0 2px 16px rgba(0,0,0,0.05);
+  --shadow-lg:0 8px 32px rgba(0,0,0,0.10);
+  --font-display:'Georgia',serif;--font-body:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+}
+html{font-size:15px;scroll-behavior:smooth}
+body{font-family:var(--font-body);background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+
+.header{background:linear-gradient(135deg,#0A3D8F 0%,#1a1a2e 100%);color:#fff;padding:2.2rem 1.5rem 1.6rem;text-align:center;position:relative;overflow:hidden}
+.header::after{content:'';position:absolute;top:-50%;right:-20%;width:60%;height:200%;background:radial-gradient(ellipse,rgba(255,255,255,0.04) 0%,transparent 70%);pointer-events:none}
+.header h1{font-family:var(--font-display);font-size:2.1rem;font-weight:700;letter-spacing:-0.5px;margin-bottom:0.25rem}
+.header p{opacity:0.65;font-size:0.85rem}
+
+.container{max-width:1100px;margin:0 auto;padding:1rem 1.25rem 3rem}
+.steps{display:flex;gap:0.5rem;margin:1.5rem 0 1rem;align-items:center;justify-content:center}
+.step-indicator{display:flex;align-items:center;gap:0.5rem;padding:0.5rem 1.1rem;border-radius:99px;font-size:0.8rem;font-weight:600;cursor:pointer;transition:all 0.2s;border:2px solid var(--border);background:var(--surface);color:var(--text2)}
+.step-indicator.active{border-color:var(--accent);background:var(--accent);color:#fff}
+.step-indicator .num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;background:var(--border);color:var(--text2)}
+.step-indicator.active .num{background:rgba(255,255,255,0.25);color:#fff}
+.step-arrow{color:var(--text3);font-size:1rem}
+
+.panel{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.4rem;margin-bottom:1rem;border:1px solid var(--border)}
+.panel-title{font-family:var(--font-display);font-size:1.1rem;font-weight:700;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.5rem}
+
+.wallet-controls{display:flex;gap:0.5rem;margin-bottom:0.75rem;flex-wrap:wrap;align-items:center}
+.wallet-controls button{font-size:0.72rem;padding:0.3rem 0.75rem;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;transition:all 0.15s;font-family:var(--font-body)}
+.wallet-controls button:hover{border-color:var(--accent);color:var(--accent)}
+.badge{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:0.65rem;font-weight:700;padding:0.15rem 0.6rem;border-radius:99px;margin-left:auto}
+
+.issuer-group{margin-bottom:0.5rem;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden}
+.issuer-header{display:flex;align-items:center;gap:0.6rem;padding:0.65rem 0.85rem;cursor:pointer;user-select:none;font-weight:600;font-size:0.84rem;transition:background 0.15s}
+.issuer-header:hover{filter:brightness(0.97)}
+.issuer-header .chevron{transition:transform 0.2s;font-size:0.65rem;opacity:0.45}
+.issuer-header.collapsed .chevron{transform:rotate(-90deg)}
+.issuer-logo{flex-shrink:0;display:flex;align-items:center}
+.issuer-actions{margin-left:auto;display:flex;gap:0.35rem;align-items:center}
+.issuer-actions button{font-size:0.65rem;padding:0.15rem 0.5rem;border-radius:4px;border:1px solid rgba(0,0,0,0.1);background:rgba(255,255,255,0.7);color:inherit;cursor:pointer;opacity:0.7;font-family:var(--font-body)}
+.issuer-actions button:hover{opacity:1}
+.issuer-cards{padding:0.25rem 0.85rem 0.5rem}
+.issuer-cards.hidden{display:none}
+.card-option{display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0;font-size:0.82rem;cursor:pointer}
+.card-option input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;cursor:pointer}
+.card-option .fee{color:var(--text3);font-size:0.72rem;margin-left:0.25rem}
+
+.mode-toggle{display:flex;background:var(--bg);border-radius:99px;padding:3px;margin-bottom:1rem;border:1px solid var(--border)}
+.mode-btn{flex:1;text-align:center;padding:0.45rem 0.75rem;border-radius:99px;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s;border:none;background:transparent;color:var(--text2);font-family:var(--font-body)}
+.mode-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0.5rem}
+.cat-tile{display:flex;flex-direction:column;align-items:center;gap:0.3rem;padding:0.75rem 0.5rem;border-radius:var(--radius-sm);border:2px solid var(--border);cursor:pointer;transition:all 0.15s;text-align:center;background:var(--surface);font-size:0.75rem;font-weight:500}
+.cat-tile:hover{border-color:var(--accent);transform:translateY(-1px);box-shadow:0 4px 12px rgba(10,61,143,0.08)}
+.cat-tile.selected{border-color:var(--accent);background:var(--accent-light)}
+.cat-tile .icon{font-size:1.4rem}
+
+/* RESULTS — QUICK PICK */
+.rec-panel{border-radius:var(--radius);margin-top:0.75rem;overflow:hidden;border:1px solid var(--border);background:var(--surface);box-shadow:var(--shadow)}
+.rec-best{padding:1.4rem 1.4rem 1.2rem;position:relative}
+.rec-best .accent-bar{position:absolute;left:0;top:0;bottom:0;width:5px}
+.rec-best-inner{padding-left:14px}
+.rec-label{font-size:0.62rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:0.5rem;display:flex;align-items:center;gap:0.4rem}
+.rec-label .trophy{font-size:0.85rem}
+.rec-hero{display:flex;align-items:center;gap:0.85rem;margin-bottom:0.6rem}
+.rec-logo{flex-shrink:0}
+.rec-card-name{font-family:var(--font-display);font-size:1.25rem;font-weight:700;line-height:1.2}
+.rec-card-issuer{font-size:0.75rem;color:var(--text2);margin-top:1px}
+.rec-metrics{display:flex;gap:1.5rem;flex-wrap:wrap;margin:0.6rem 0 0.75rem}
+.rec-metric{display:flex;flex-direction:column}
+.rec-metric-label{font-size:0.62rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);font-weight:600}
+.rec-metric-value{font-size:1.35rem;font-weight:800;letter-spacing:-0.5px;line-height:1.2}
+.rec-metric-value.green{color:var(--green)}
+.rec-metric-sub{font-size:0.72rem;color:var(--text2)}
+
+.rec-explain{background:var(--bg);padding:1rem 1.4rem;border-top:1px solid var(--border);font-size:0.8rem;line-height:1.65;color:var(--text2)}
+.rec-explain strong{color:var(--text)}
+.rec-explain .insight{display:flex;align-items:flex-start;gap:0.5rem;margin-bottom:0.55rem}
+.rec-explain .insight:last-child{margin-bottom:0}
+.rec-explain .insight-icon{flex-shrink:0;font-size:0.85rem;margin-top:1px}
+.rec-explain .highlight{color:var(--green);font-weight:700}
+.rec-explain .neg{color:#C41230;font-weight:600}
+
+.rec-link{display:inline-flex;align-items:center;gap:0.3rem;font-size:0.75rem;color:var(--accent);text-decoration:none;font-weight:600;margin-top:0.25rem}
+.rec-link:hover{text-decoration:underline}
+
+/* SIDE-BY-SIDE COMPARISON */
+.compare-wrap{border-top:1px solid var(--border)}
+.compare-header{padding:0.75rem 1.4rem 0.4rem;font-size:0.62rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;color:var(--text3)}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.compare-col{padding:0.75rem 1.4rem 1rem;position:relative}
+.compare-col.best{background:var(--green-light);border-right:1px solid var(--border)}
+.compare-col.runner{background:var(--surface)}
+.compare-col-label{font-size:0.6rem;text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:0.5rem;display:flex;align-items:center;gap:0.35rem}
+.compare-col-label.winner{color:var(--green)}
+.compare-col-label.second{color:var(--text3)}
+.compare-hero{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.65rem}
+.compare-card-name{font-family:var(--font-display);font-size:0.95rem;font-weight:700;line-height:1.2}
+.compare-card-issuer{font-size:0.7rem;color:var(--text2)}
+.compare-row{display:flex;justify-content:space-between;align-items:baseline;padding:0.3rem 0;border-bottom:1px solid rgba(0,0,0,0.05);font-size:0.78rem}
+.compare-row:last-child{border-bottom:none}
+.compare-row-label{color:var(--text2);font-size:0.7rem}
+.compare-row-value{font-weight:700;font-size:0.85rem}
+.compare-row-value.green{color:var(--green)}
+.compare-row-value.dim{color:var(--text3);font-weight:600}
+.compare-math{font-size:0.72rem;color:var(--text2);margin-top:0.5rem;line-height:1.5;padding:0.5rem 0.6rem;background:rgba(0,0,0,0.03);border-radius:6px}
+.compare-math strong{color:var(--text)}
+.compare-verdict{grid-column:1/-1;padding:0.65rem 1.4rem;background:var(--bg);border-top:1px solid var(--border);font-size:0.8rem;color:var(--text2);display:flex;align-items:center;gap:0.5rem}
+.compare-verdict strong{color:var(--green)}
+.compare-verdict .v-icon{font-size:1rem}
+.compare-none{padding:1rem 1.4rem;border-top:1px solid var(--border);font-style:italic;color:var(--text3);text-align:center;font-size:0.82rem}
+
+.batch-table-wrap{overflow-x:auto;margin-top:0.75rem}
+table.batch{width:100%;border-collapse:collapse;font-size:0.78rem}
+table.batch th{text-align:left;padding:0.55rem 0.6rem;border-bottom:2px solid var(--border);font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);font-weight:600}
+table.batch td{padding:0.6rem 0.6rem;border-bottom:1px solid var(--border);vertical-align:top}
+table.batch tr:last-child td{border-bottom:none}
+table.batch tr{transition:background 0.1s}
+table.batch tr:hover{background:var(--bg)}
+.td-accent{width:4px;padding:0 !important}
+.td-accent span{display:block;width:4px;height:100%;min-height:32px;border-radius:2px}
+.card-tag{display:inline-flex;align-items:center;gap:0.35rem;font-weight:600}
+.batch-logo{flex-shrink:0}
+.issuer-pip{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.batch-why{font-size:0.7rem;color:var(--text2);margin-top:3px;line-height:1.4;max-width:260px}
+.rotating-note{font-size:0.65rem;color:var(--discover);font-style:italic;display:block;margin-top:2px}
+
+/* BANK BADGES */
+.bank-badge{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;border-radius:6px;letter-spacing:0.02em;font-family:var(--font-body);flex-shrink:0;line-height:1;text-transform:uppercase}
+.bank-sm{font-size:0.5rem;padding:0.2rem 0.35rem;border-radius:4px}
+.bank-md{font-size:0.58rem;padding:0.3rem 0.45rem;border-radius:5px}
+.bank-lg{font-size:0.65rem;padding:0.35rem 0.55rem;border-radius:6px}
+.bank-xl{font-size:0.75rem;padding:0.45rem 0.65rem;border-radius:7px;letter-spacing:0.03em}
+
+.no-result{text-align:center;padding:2rem;color:var(--text3);font-size:0.85rem}
+
+.footer{text-align:center;padding:1.5rem;font-size:0.7rem;color:var(--text3);line-height:1.5}
+
+@media(max-width:640px){
+  html{font-size:14px}
+  .header h1{font-size:1.5rem}
+  .cat-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}
+  .steps{flex-wrap:wrap}
+  table.batch{font-size:0.72rem}
+  .rec-metrics{gap:1rem}
+  .rec-hero{gap:0.6rem}
+  .compare-grid{grid-template-columns:1fr}
+  .compare-col.best{border-right:none;border-bottom:1px solid var(--border)}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💳 Card Maximizer</h1>
+  <p>Find the best rewards card for every purchase</p>
+</div>
+
+<div class="container">
+  <div class="steps">
+    <div class="step-indicator active" id="step1ind" onclick="showStep(1)"><span class="num">1</span> My Wallet</div>
+    <span class="step-arrow">→</span>
+    <div class="step-indicator" id="step2ind" onclick="showStep(2)"><span class="num">2</span> What Are You Buying?</div>
+  </div>
+
+  <div id="step1panel">
+    <div class="panel">
+      <div class="panel-title">🗂️ Select your cards <span class="badge" id="countBadge">0 selected</span></div>
+      <div class="wallet-controls">
+        <button onclick="selectAll()">Select All</button>
+        <button onclick="clearAll()">Clear All</button>
+      </div>
+      <div id="walletList"></div>
+    </div>
+    <div style="text-align:center;margin-top:0.5rem">
+      <button onclick="showStep(2)" style="padding:0.6rem 2.2rem;border-radius:99px;border:none;background:var(--accent);color:#fff;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:var(--font-body);transition:transform 0.1s;box-shadow:0 2px 8px rgba(10,61,143,0.25)" onmousedown="this.style.transform='scale(0.97)'" onmouseup="this.style.transform='scale(1)'">Continue →</button>
+    </div>
+  </div>
+
+  <div id="step2panel" style="display:none">
+    <div class="panel">
+      <div class="panel-title">🛒 Choose purchase categories</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="modeQuick" onclick="setMode('quick')">⚡ Quick Pick</button>
+        <button class="mode-btn" id="modeBatch" onclick="setMode('batch')">📊 Full Breakdown</button>
+      </div>
+      <div id="catGrid" class="cat-grid"></div>
+    </div>
+    <div id="resultsArea"></div>
+  </div>
+</div>
+
+<div class="footer" id="footerDisclaimer"></div>
+
+<script>
+// ── BANK BADGES (color-coded, no logos) ──
+const BANK_ABBR = {
+  chase:'Chase', amex:'Amex', citi:'Citi', cap1:'C1', bofa:'BofA', discover:'Disc', wells:'WF'
+};
+function bankBadge(issuerId, size='md'){
+  const iss = ISSUERS.find(i=>i.id===issuerId);
+  if(!iss) return '';
+  const abbr = BANK_ABBR[issuerId]||iss.name;
+  const sizes = {sm:'bank-sm',md:'bank-md',lg:'bank-lg',xl:'bank-xl'};
+  return `<span class="bank-badge ${sizes[size]||'bank-md'}" style="background:${iss.color}">${abbr}</span>`;
+}
+
+// ── DATA ──
+const CURRENCY_NAMES = {
+  'Chase UR':'Ultimate Rewards','Amex MR':'Membership Rewards','Citi TYP':'ThankYou Points',
+  'Cap1 Miles':'Miles','BofA Points':'Points','Discover CB':'Cashback','Wells Points':'Points','Cashback':'Cashback'
+};
+
+const ISSUERS = [
+  {id:'chase',name:'Chase',color:'#0A3D8F',light:'#E8F0FE'},
+  {id:'amex',name:'American Express',color:'#006FCF',light:'#E6F2FF'},
+  {id:'citi',name:'Citi',color:'#003B70',light:'#E6EEF7'},
+  {id:'cap1',name:'Capital One',color:'#D12B2B',light:'#FDEAEA'},
+  {id:'bofa',name:'Bank of America',color:'#C41230',light:'#FCE8EB'},
+  {id:'discover',name:'Discover',color:'#FF6600',light:'#FFF2E6'},
+  {id:'wells',name:'Wells Fargo',color:'#D71E28',light:'#FDE8E9'}
+];
+
+const CATEGORIES = [
+  {id:'groceries',name:'Groceries',icon:'🛒'},
+  {id:'gas',name:'Gas Stations',icon:'⛽'},
+  {id:'dining',name:'Dining',icon:'🍽️'},
+  {id:'airfare',name:'Airfare',icon:'✈️'},
+  {id:'hotels',name:'Hotels',icon:'🏨'},
+  {id:'car_rental',name:'Car Rentals',icon:'🚗'},
+  {id:'rideshare',name:'Ride-share',icon:'🚕'},
+  {id:'transit',name:'Public Transit',icon:'🚇'},
+  {id:'streaming',name:'Streaming',icon:'📺'},
+  {id:'online',name:'Online Shopping',icon:'🛍️'},
+  {id:'amazon',name:'Amazon.com',icon:'📦'},
+  {id:'drugstore',name:'Drugstores',icon:'💊'},
+  {id:'home_improve',name:'Home Improvement',icon:'🔨'},
+  {id:'telecom',name:'Telecom',icon:'📱'},
+  {id:'gym',name:'Gym / Fitness',icon:'🏋️'},
+  {id:'entertainment',name:'Entertainment',icon:'🎬'},
+  {id:'office',name:'Office Supplies',icon:'🖊️'},
+  {id:'other',name:'Everything Else',icon:'💳'}
+];
+
+const CARDS = [
+  {id:'csp',name:'Sapphire Preferred',issuer:'chase',fee:95,currency:'Chase UR',url:'https://creditcards.chase.com/rewards-credit-cards/sapphire/preferred',
+   rates:{dining:3,online:3,streaming:3,groceries:3,airfare:5,hotels:5,car_rental:2,rideshare:3,transit:3,gas:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+  {id:'csr',name:'Sapphire Reserve',issuer:'chase',fee:550,currency:'Chase UR',url:'https://creditcards.chase.com/rewards-credit-cards/sapphire/reserve',
+   rates:{dining:3,airfare:5,hotels:10,car_rental:10,streaming:3,online:1,groceries:1,gas:1,rideshare:3,transit:3,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+  {id:'cfu',name:'Freedom Unlimited',issuer:'chase',fee:0,currency:'Chase UR',url:'https://creditcards.chase.com/cash-back-credit-cards/freedom/unlimited',
+   rates:{dining:3,drugstore:3,groceries:1,gas:1,airfare:1,hotels:1,car_rental:1,rideshare:1,transit:1,streaming:1,online:1,amazon:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1.5}},
+  {id:'cff',name:'Freedom Flex',issuer:'chase',fee:0,currency:'Chase UR',url:'https://creditcards.chase.com/cash-back-credit-cards/freedom/flex',
+   rates:{dining:3,drugstore:3,groceries:1,gas:1,airfare:1,hotels:1,car_rental:1,rideshare:1,transit:5,streaming:1,online:1,amazon:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1},
+   rotating:true,rotatingNote:'5x on rotating quarterly categories (activate required)'},
+  {id:'cibp',name:'Ink Business Preferred',issuer:'chase',fee:95,currency:'Chase UR',url:'https://creditcards.chase.com/business-credit-cards/ink/business-preferred',
+   rates:{dining:1,airfare:3,hotels:3,car_rental:3,rideshare:3,transit:3,streaming:3,online:3,telecom:3,groceries:1,gas:1,amazon:1,drugstore:1,home_improve:1,gym:1,entertainment:1,office:3,other:1}},
+
+  {id:'amex_gold',name:'Gold Card',issuer:'amex',fee:325,currency:'Amex MR',url:'https://www.americanexpress.com/us/credit-cards/card/gold-card/',
+   rates:{dining:4,groceries:4,airfare:3,hotels:1,car_rental:1,rideshare:1,transit:1,streaming:1,online:1,gas:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+  {id:'amex_plat',name:'Platinum Card',issuer:'amex',fee:695,currency:'Amex MR',url:'https://www.americanexpress.com/us/credit-cards/card/platinum/',
+   rates:{airfare:5,hotels:5,dining:1,groceries:1,gas:1,car_rental:1,rideshare:1,transit:1,streaming:1,online:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+  {id:'bcp',name:'Blue Cash Preferred',issuer:'amex',fee:95,currency:'Cashback',url:'https://www.americanexpress.com/us/credit-cards/card/blue-cash-preferred/',
+   rates:{groceries:6,streaming:6,transit:3,gas:3,dining:1,airfare:1,hotels:1,car_rental:1,rideshare:1,online:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+  {id:'bce',name:'Blue Cash Everyday',issuer:'amex',fee:0,currency:'Cashback',url:'https://www.americanexpress.com/us/credit-cards/card/blue-cash-everyday/',
+   rates:{groceries:3,gas:3,online:3,dining:1,airfare:1,hotels:1,car_rental:1,rideshare:1,transit:1,streaming:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+
+  {id:'citi_dc',name:'Double Cash',issuer:'citi',fee:0,currency:'Citi TYP',url:'https://www.citi.com/credit-cards/citi-double-cash-credit-card',
+   rates:{groceries:2,gas:2,dining:2,airfare:2,hotels:2,car_rental:2,rideshare:2,transit:2,streaming:2,online:2,amazon:2,drugstore:2,home_improve:2,telecom:2,gym:2,entertainment:2,office:2,other:2}},
+  {id:'citi_cc',name:'Custom Cash',issuer:'citi',fee:0,currency:'Citi TYP',url:'https://www.citi.com/credit-cards/citi-custom-cash-credit-card',
+   rates:{groceries:5,gas:5,dining:5,airfare:1,hotels:1,car_rental:1,rideshare:5,transit:5,streaming:1,online:1,amazon:1,drugstore:5,home_improve:5,telecom:1,gym:5,entertainment:1,office:1,other:1},
+   rotatingNote:'5% on your top eligible spend category each billing cycle (up to $500)'},
+  {id:'citi_prem',name:'Premier',issuer:'citi',fee:95,currency:'Citi TYP',url:'https://www.citi.com/credit-cards/citi-premier-credit-card',
+   rates:{dining:3,groceries:3,gas:3,airfare:3,hotels:3,car_rental:1,rideshare:1,transit:1,streaming:1,online:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+  {id:'citi_sp',name:'Strata Premier',issuer:'citi',fee:95,currency:'Citi TYP',url:'https://www.citi.com/credit-cards/citi-strata-premier-credit-card',
+   rates:{dining:3,groceries:3,gas:3,airfare:3,hotels:10,car_rental:1,rideshare:1,transit:1,streaming:1,online:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,entertainment:1,office:1,other:1}},
+
+  {id:'ventx',name:'Venture X',issuer:'cap1',fee:395,currency:'Cap1 Miles',url:'https://www.capitalone.com/credit-cards/venture-x/',
+   rates:{airfare:5,hotels:10,car_rental:2,dining:2,groceries:2,gas:2,rideshare:2,transit:2,streaming:2,online:2,amazon:2,drugstore:2,home_improve:2,telecom:2,gym:2,entertainment:2,office:2,other:2}},
+  {id:'vent',name:'Venture',issuer:'cap1',fee:95,currency:'Cap1 Miles',url:'https://www.capitalone.com/credit-cards/venture/',
+   rates:{airfare:5,hotels:5,car_rental:2,dining:2,groceries:2,gas:2,rideshare:2,transit:2,streaming:2,online:2,amazon:2,drugstore:2,home_improve:2,telecom:2,gym:2,entertainment:2,office:2,other:2}},
+  {id:'savorone',name:'SavorOne',issuer:'cap1',fee:0,currency:'Cashback',url:'https://www.capitalone.com/credit-cards/savorone-dining-rewards/',
+   rates:{dining:3,entertainment:3,streaming:3,groceries:3,gas:1,airfare:1,hotels:5,car_rental:1,rideshare:1,transit:1,online:1,amazon:1,drugstore:1,home_improve:1,telecom:1,gym:1,office:1,other:1}},
+  {id:'qs',name:'Quicksilver',issuer:'cap1',fee:0,currency:'Cashback',url:'https://www.capitalone.com/credit-cards/quicksilver/',
+   rates:{groceries:1.5,gas:1.5,dining:1.5,airfare:1.5,hotels:1.5,car_rental:1.5,rideshare:1.5,transit:1.5,streaming:1.5,online:1.5,amazon:1.5,drugstore:1.5,home_improve:1.5,telecom:1.5,gym:1.5,entertainment:1.5,office:1.5,other:1.5}},
+
+  {id:'bofa_pr',name:'Premium Rewards',issuer:'bofa',fee:95,currency:'BofA Points',url:'https://www.bankofamerica.com/credit-cards/products/premium-rewards-credit-card/',
+   rates:{dining:2,airfare:2,hotels:2,car_rental:2,rideshare:2,transit:2,groceries:1.5,gas:1.5,streaming:1.5,online:1.5,amazon:1.5,drugstore:1.5,home_improve:1.5,telecom:1.5,gym:1.5,entertainment:1.5,office:1.5,other:1.5}},
+  {id:'bofa_ccr',name:'Customized Cash Rewards',issuer:'bofa',fee:0,currency:'Cashback',url:'https://www.bankofamerica.com/credit-cards/products/cash-back-credit-card/',
+   rates:{gas:3,online:3,dining:3,drugstore:3,home_improve:3,groceries:2,airfare:1,hotels:1,car_rental:1,rideshare:1,transit:1,streaming:1,amazon:1,telecom:1,gym:1,entertainment:1,office:1,other:1},
+   rotatingNote:'3% in one category of your choice; 2% grocery/wholesale'},
+  {id:'bofa_ucr',name:'Unlimited Cash Rewards',issuer:'bofa',fee:0,currency:'Cashback',url:'https://www.bankofamerica.com/credit-cards/products/unlimited-cash-back-credit-card/',
+   rates:{groceries:1.5,gas:1.5,dining:1.5,airfare:1.5,hotels:1.5,car_rental:1.5,rideshare:1.5,transit:1.5,streaming:1.5,online:1.5,amazon:1.5,drugstore:1.5,home_improve:1.5,telecom:1.5,gym:1.5,entertainment:1.5,office:1.5,other:1.5}},
+
+  {id:'disc_it',name:'Discover it Cash Back',issuer:'discover',fee:0,currency:'Discover CB',url:'https://www.discover.com/credit-cards/cash-back/',
+   rates:{groceries:1,gas:5,dining:1,airfare:1,hotels:1,car_rental:1,rideshare:1,transit:1,streaming:1,online:1,amazon:1,drugstore:1,home_improve:5,telecom:1,gym:1,entertainment:1,office:1,other:1},
+   rotating:true,rotatingNote:'5% on rotating quarterly categories (current quarter: gas & home improvement). Requires quarterly activation.'},
+
+  {id:'wf_auto',name:'Autograph',issuer:'wells',fee:0,currency:'Wells Points',url:'https://creditcards.wellsfargo.com/autograph-visa-credit-card',
+   rates:{dining:3,airfare:3,hotels:3,car_rental:3,rideshare:3,transit:3,gas:3,streaming:3,telecom:3,groceries:1,online:1,amazon:1,drugstore:1,home_improve:1,gym:1,entertainment:1,office:1,other:1}},
+  {id:'wf_ac',name:'Active Cash',issuer:'wells',fee:0,currency:'Cashback',url:'https://creditcards.wellsfargo.com/active-cash-credit-card',
+   rates:{groceries:2,gas:2,dining:2,airfare:2,hotels:2,car_rental:2,rideshare:2,transit:2,streaming:2,online:2,amazon:2,drugstore:2,home_improve:2,telecom:2,gym:2,entertainment:2,office:2,other:2}}
+];
+
+// ── STATE ──
+let selectedCards = new Set();
+let selectedCats = new Set();
+let mode = 'quick';
+
+// ── HELPERS ──
+function getIssuer(id){ return ISSUERS.find(i=>i.id===id); }
+function isCash(c){ return c.currency==='Cashback'||c.currency==='Discover CB'; }
+function fmtRate(card, rate){ return isCash(card) ? rate+'% cashback' : rate+'x points'; }
+function earnedPer100(card, rate){
+  if(isCash(card)) return '$'+(rate).toFixed(2)+' cashback';
+  return (rate*100)+' '+CURRENCY_NAMES[card.currency];
+}
+
+// Rank purely by rate (multiplier or %). No valuation conversion.
+function rank(catId){
+  const sel = CARDS.filter(c=>selectedCards.has(c.id));
+  return sel.map(c=>{
+    const r = c.rates[catId]||1;
+    return {card:c, rate:r};
+  }).sort((a,b)=> b.rate - a.rate);
+}
+
+// Get all cards tied for the top rate
+function topTied(ranked){
+  if(!ranked.length) return [];
+  const topRate = ranked[0].rate;
+  return ranked.filter(e=>e.rate===topRate);
+}
+
+// Earn math string for display
+function earnMath(entry, spend){
+  const c = entry.card, r = entry.rate;
+  const curr = CURRENCY_NAMES[c.currency]||c.currency;
+  if(isCash(c)){
+    const earned = (r/100*spend).toFixed(2);
+    return `$${spend} × ${r}% = <strong>$${earned} ${curr}</strong>`;
+  }
+  const pts = r * spend;
+  return `$${spend} × ${r}x = <strong>${pts.toLocaleString()} ${curr}</strong>`;
+}
+
+// ── EXPLANATION ENGINE ──
+function buildExplanation(best, nextCards, cat, allRanked){
+  const lines = [];
+  const bCurr = CURRENCY_NAMES[best.card.currency]||best.card.currency;
+  const tied = topTied(allRanked);
+  const isTied = tied.length > 1;
+
+  // 1. What you earn
+  if(isCash(best.card)){
+    lines.push({icon:'💰', text:`<strong>${best.card.name}</strong> earns <span class="highlight">${best.rate}% cashback</span> on ${cat.name.toLowerCase()} — that's <span class="highlight">$${(best.rate).toFixed(2)} back per $100</span> spent.`});
+  } else {
+    const pts = best.rate * 100;
+    lines.push({icon:'💰', text:`<strong>${best.card.name}</strong> earns <span class="highlight">${best.rate}x ${bCurr}</span> on ${cat.name.toLowerCase()} — that's <span class="highlight">${pts.toLocaleString()} points per $100</span> spent.`});
+  }
+
+  // 2. Tie or advantage
+  if(isTied){
+    const others = tied.filter(t=>t.card.id !== best.card.id);
+    const names = others.map(t=>`<strong>${t.card.name}</strong> (${getIssuer(t.card.issuer).name})`).join(', ');
+    lines.push({icon:'⚖️', text:`<span class="highlight">Tie:</span> ${names} ${others.length===1?'also earns':'also earn'} the same ${fmtRate(best.card,best.rate)} in this category. Any of these cards will maximize your points equally.`});
+  } else if(nextCards.length){
+    const next = nextCards[0];
+    const nCurr = CURRENCY_NAMES[next.card.currency]||next.card.currency;
+    if(isCash(best.card) && isCash(next.card)){
+      const diff = best.rate - next.rate;
+      lines.push({icon:'📊', text:`Earns <span class="highlight">${diff.toFixed(1)}% more cashback</span> per dollar than the next best option, <strong>${next.card.name}</strong> (${next.rate}% cashback). On $1,000 spend, that's $${(diff*10).toFixed(2)} more back.`});
+    } else if(!isCash(best.card) && !isCash(next.card)){
+      const diff = best.rate - next.rate;
+      const ptsDiff = diff * 100;
+      lines.push({icon:'📊', text:`Earns <span class="highlight">${diff}x more per dollar</span> than the next best option, <strong>${next.card.name}</strong> (${next.rate}x ${nCurr}). On $1,000 spend, that's ${(ptsDiff*10).toLocaleString()} more points.`});
+    } else {
+      lines.push({icon:'📊', text:`Higher earn rate than the next best option, <strong>${next.card.name}</strong> (${fmtRate(next.card,next.rate)}).`});
+    }
+  }
+
+  // 3. Rotating category warning
+  if(best.card.rotating || best.card.rotatingNote){
+    lines.push({icon:'⚠️', text:`<em>${best.card.rotatingNote}</em> This elevated rate may not apply year-round — check the current quarter's eligible categories.`});
+  }
+
+  // 4. Other bonus categories tip
+  const topCats = [];
+  CATEGORIES.forEach(c=>{
+    const r = best.card.rates[c.id]||1;
+    if(r >= 3 && c.id !== cat.id) topCats.push({cat:c, rate:r});
+  });
+  topCats.sort((a,b)=>b.rate-a.rate);
+  if(topCats.length){
+    const top3 = topCats.slice(0,4).map(t=>`${t.cat.icon} ${t.cat.name} (${fmtRate(best.card,t.rate)})`).join(', ');
+    lines.push({icon:'💡', text:`<strong>Also great for:</strong> ${top3}.`});
+  }
+
+  return lines;
+}
+
+// ── RENDER WALLET ──
+function renderWallet(){
+  const wrap = document.getElementById('walletList');
+  wrap.innerHTML='';
+  ISSUERS.forEach(iss=>{
+    const cards = CARDS.filter(c=>c.issuer===iss.id);
+    const g = document.createElement('div');
+    g.className='issuer-group';
+
+    const hdr = document.createElement('div');
+    hdr.className='issuer-header';
+    hdr.style.background=iss.light;
+    hdr.style.color=iss.color;
+    hdr.innerHTML=`<span class="issuer-logo">${bankBadge(iss.id,'md')}</span> ${iss.name}
+      <span class="issuer-actions">
+        <button onclick="event.stopPropagation();toggleIssuer('${iss.id}',true)">All</button>
+        <button onclick="event.stopPropagation();toggleIssuer('${iss.id}',false)">None</button>
+      </span>
+      <span class="chevron">▼</span>`;
+    hdr.onclick=(e)=>{
+      if(e.target.tagName==='BUTTON') return;
+      hdr.classList.toggle('collapsed');
+      body.classList.toggle('hidden');
+    };
+
+    const body = document.createElement('div');
+    body.className='issuer-cards';
+    cards.forEach(c=>{
+      const lbl = document.createElement('label');
+      lbl.className='card-option';
+      const cb = document.createElement('input');
+      cb.type='checkbox'; cb.value=c.id;
+      cb.checked=selectedCards.has(c.id);
+      cb.onchange=()=>{
+        if(cb.checked) selectedCards.add(c.id); else selectedCards.delete(c.id);
+        updateCount();
+      };
+      lbl.appendChild(cb);
+      const txt = document.createElement('span');
+      txt.innerHTML=`${c.name} <span class="fee">${c.fee?'$'+c.fee+'/yr':'No annual fee'}</span>`;
+      lbl.appendChild(txt);
+      body.appendChild(lbl);
+    });
+    g.appendChild(hdr); g.appendChild(body); wrap.appendChild(g);
+  });
+  updateCount();
+}
+function toggleIssuer(id,on){ CARDS.filter(c=>c.issuer===id).forEach(c=>{ if(on) selectedCards.add(c.id); else selectedCards.delete(c.id); }); renderWallet(); }
+function selectAll(){ CARDS.forEach(c=>selectedCards.add(c.id)); renderWallet(); }
+function clearAll(){ selectedCards.clear(); renderWallet(); }
+function updateCount(){ document.getElementById('countBadge').textContent=selectedCards.size+' selected'; }
+
+// ── RENDER CATEGORIES ──
+function renderCategories(){
+  const grid = document.getElementById('catGrid');
+  grid.innerHTML='';
+  CATEGORIES.forEach(cat=>{
+    const t = document.createElement('div');
+    t.className='cat-tile'+(selectedCats.has(cat.id)?' selected':'');
+    t.innerHTML=`<span class="icon">${cat.icon}</span>${cat.name}`;
+    t.onclick=()=>{
+      if(mode==='quick'){ selectedCats.clear(); selectedCats.add(cat.id); }
+      else { if(selectedCats.has(cat.id)) selectedCats.delete(cat.id); else selectedCats.add(cat.id); }
+      renderCategories(); renderResults();
+    };
+    grid.appendChild(t);
+  });
+}
+
+function setMode(m){
+  mode=m; selectedCats.clear();
+  document.getElementById('modeQuick').classList.toggle('active',m==='quick');
+  document.getElementById('modeBatch').classList.toggle('active',m==='batch');
+  renderCategories(); renderResults();
+}
+
+// ── RESULTS ──
+function renderResults(){
+  const area = document.getElementById('resultsArea');
+  if(!selectedCards.size){ area.innerHTML='<div class="no-result">← Select at least one card in Step 1</div>'; return; }
+  if(!selectedCats.size){ area.innerHTML='<div class="no-result">Select a category above to see recommendations</div>'; return; }
+
+  if(mode==='quick'){
+    const catId=[...selectedCats][0];
+    const cat=CATEGORIES.find(c=>c.id===catId);
+    const ranked=rank(catId);
+    if(!ranked.length){area.innerHTML='';return;}
+    const best=ranked[0];
+    const iss=getIssuer(best.card.issuer);
+    const tied = topTied(ranked);
+    const isTied = tied.length > 1;
+    const nextCards = ranked.filter(e=>e.rate < best.rate);
+    const explanation = buildExplanation(best, nextCards, cat, ranked);
+
+    let html=`<div class="rec-panel">
+      <div class="rec-best">
+        <div class="accent-bar" style="background:${iss.color}"></div>
+        <div class="rec-best-inner">
+          <div class="rec-label" style="color:${iss.color}"><span class="trophy">${isTied?'⚖️':'🏆'}</span> ${isTied?'TOP CARDS':'BEST CARD'} FOR ${cat.icon} ${cat.name.toUpperCase()}</div>
+          <div class="rec-hero">
+            <span class="rec-logo">${bankBadge(iss.id,'xl')}</span>
+            <div>
+              <div class="rec-card-name">${best.card.name}</div>
+              <div class="rec-card-issuer">${iss.name}</div>
+            </div>
+          </div>
+          <div class="rec-metrics">
+            <div class="rec-metric">
+              <span class="rec-metric-label">Earn Rate</span>
+              <span class="rec-metric-value" style="color:${iss.color}">${fmtRate(best.card,best.rate)}</span>
+            </div>
+            <div class="rec-metric">
+              <span class="rec-metric-label">Per $100 Spent</span>
+              <span class="rec-metric-value green">${earnedPer100(best.card,best.rate)}</span>
+            </div>
+            <div class="rec-metric">
+              <span class="rec-metric-label">Currency</span>
+              <span class="rec-metric-sub" style="margin-top:4px;font-weight:600">${CURRENCY_NAMES[best.card.currency]||best.card.currency}</span>
+            </div>
+            <div class="rec-metric">
+              <span class="rec-metric-label">Per $1,000 Spent</span>
+              <span class="rec-metric-value green">${isCash(best.card)?'$'+(best.rate*10).toFixed(2):(best.rate*1000).toLocaleString()+' pts'}</span>
+            </div>
+          </div>
+          <div class="compare-math">${earnMath(best, 100)}</div>
+          <a class="rec-link" href="${best.card.url}" target="_blank" rel="noopener">View Card Benefits →</a>
+        </div>
+      </div>
+
+      <div class="rec-explain">`;
+    explanation.forEach(l=>{ html+=`<div class="insight"><span class="insight-icon">${l.icon}</span><span>${l.text}</span></div>`; });
+    html+=`</div>`;
+
+    // COMPARISON: tied cards shown as equals, or next-best as runner-up
+    if(isTied){
+      // Show all tied cards in a comparison grid
+      const others = tied.filter(t=>t.card.id!==best.card.id);
+      html+=`<div class="compare-wrap">
+        <div class="compare-header">⚖️ Equally good — use any of these cards</div>
+        <div class="compare-grid" style="grid-template-columns:repeat(${tied.length},1fr)">`;
+      tied.forEach((t,i)=>{
+        const tIss = getIssuer(t.card.issuer);
+        html+=`<div class="compare-col ${i===0?'best':'runner'}" style="${i>0?'border-left:1px solid var(--border)':''}">
+            <div class="compare-col-label" style="color:${tIss.color}">✓ TIED · ${fmtRate(t.card,t.rate)}</div>
+            <div class="compare-hero">
+              ${bankBadge(tIss.id,'lg')}
+              <div>
+                <div class="compare-card-name">${t.card.name}</div>
+                <div class="compare-card-issuer">${tIss.name}</div>
+              </div>
+            </div>
+            <div class="compare-row"><span class="compare-row-label">Earn rate</span><span class="compare-row-value" style="color:${tIss.color}">${fmtRate(t.card,t.rate)}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Per $100</span><span class="compare-row-value">${earnedPer100(t.card,t.rate)}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Currency</span><span class="compare-row-value" style="font-size:0.78rem">${CURRENCY_NAMES[t.card.currency]}</span></div>
+            <div class="compare-math">${earnMath(t,100)}</div>`;
+        if(t.card.rotatingNote) html+=`<div class="rotating-note" style="margin-top:0.4rem">⚠ ${t.card.rotatingNote}</div>`;
+        html+=`<a class="rec-link" href="${t.card.url}" target="_blank" rel="noopener">View Benefits →</a>
+          </div>`;
+      });
+      html+=`<div class="compare-verdict">
+            <span class="v-icon">⚖️</span>
+            <span>All ${tied.length} cards earn the same <strong>${fmtRate(best.card,best.rate)}</strong> in ${cat.name.toLowerCase()}. Pick whichever card you prefer — ${isCash(best.card)?'the cashback':'the points earned'} will be identical.</span>
+          </div>
+        </div></div>`;
+    } else if(nextCards.length){
+      // Show next-best as runner-up comparison
+      const next = nextCards[0];
+      const nIss = getIssuer(next.card.issuer);
+      const rateDiff = best.rate - next.rate;
+      html+=`<div class="compare-wrap">
+        <div class="compare-header">Head-to-Head · Points earned per $100 on ${cat.name}</div>
+        <div class="compare-grid">
+          <div class="compare-col best">
+            <div class="compare-col-label winner">🏆 BEST</div>
+            <div class="compare-hero">
+              ${bankBadge(iss.id,'lg')}
+              <div>
+                <div class="compare-card-name">${best.card.name}</div>
+                <div class="compare-card-issuer">${iss.name}</div>
+              </div>
+            </div>
+            <div class="compare-row"><span class="compare-row-label">Earn rate</span><span class="compare-row-value green">${fmtRate(best.card,best.rate)}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Per $100</span><span class="compare-row-value green">${earnedPer100(best.card,best.rate)}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Per $1,000</span><span class="compare-row-value green">${isCash(best.card)?'$'+(best.rate*10).toFixed(2):(best.rate*1000).toLocaleString()+' pts'}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Currency</span><span class="compare-row-value" style="font-size:0.78rem">${CURRENCY_NAMES[best.card.currency]}</span></div>
+            <div class="compare-math">${earnMath(best,100)}</div>
+            <a class="rec-link" href="${best.card.url}" target="_blank" rel="noopener">View Benefits →</a>
+          </div>
+          <div class="compare-col runner">
+            <div class="compare-col-label second">🥈 NEXT BEST</div>
+            <div class="compare-hero">
+              ${bankBadge(nIss.id,'lg')}
+              <div>
+                <div class="compare-card-name">${next.card.name}</div>
+                <div class="compare-card-issuer">${nIss.name}</div>
+              </div>
+            </div>
+            <div class="compare-row"><span class="compare-row-label">Earn rate</span><span class="compare-row-value dim">${fmtRate(next.card,next.rate)}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Per $100</span><span class="compare-row-value dim">${earnedPer100(next.card,next.rate)}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Per $1,000</span><span class="compare-row-value dim">${isCash(next.card)?'$'+(next.rate*10).toFixed(2):(next.rate*1000).toLocaleString()+' pts'}</span></div>
+            <div class="compare-row"><span class="compare-row-label">Currency</span><span class="compare-row-value dim" style="font-size:0.78rem">${CURRENCY_NAMES[next.card.currency]}</span></div>
+            <div class="compare-math">${earnMath(next,100)}</div>`;
+      if(next.card.rotatingNote) html+=`<div class="rotating-note" style="margin-top:0.4rem">⚠ ${next.card.rotatingNote}</div>`;
+      html+=`<a class="rec-link" href="${next.card.url}" target="_blank" rel="noopener">View Benefits →</a>
+          </div>
+          <div class="compare-verdict">
+            <span class="v-icon">📈</span>
+            <span><strong>${best.card.name}</strong> earns <strong>${rateDiff}x more per dollar</strong> than ${next.card.name} in this category. On $1,000, that's ${isCash(best.card)?'$'+(rateDiff*10).toFixed(2)+' more cashback':(rateDiff*1000).toLocaleString()+' more points'}.</span>
+          </div>
+        </div></div>`;
+    } else if(ranked.length===1){
+      html+=`<div class="compare-none">Only 1 card in wallet — no comparison available</div>`;
+    }
+    html+=`</div>`;
+    area.innerHTML=html;
+
+  } else {
+    // ── BATCH MODE ──
+    let rows=[];
+    [...selectedCats].forEach(catId=>{
+      const cat=CATEGORIES.find(c=>c.id===catId);
+      const ranked=rank(catId);
+      if(ranked.length) rows.push({cat,ranked});
+    });
+    rows.sort((a,b)=>b.ranked[0].rate - a.ranked[0].rate);
+
+    let html=`<div class="panel" style="padding:0.75rem">
+    <div class="batch-table-wrap"><table class="batch">
+      <thead><tr><th></th><th>Category</th><th>Best Card</th><th>Earn Rate</th><th>Per $100</th><th>Next Best</th></tr></thead><tbody>`;
+    rows.forEach(r=>{
+      const b=r.ranked[0], bIss=getIssuer(b.card.issuer);
+      const tied = topTied(r.ranked);
+      const isTied = tied.length > 1;
+      const nextCards = r.ranked.filter(e=>e.rate < b.rate);
+      const next = nextCards.length ? nextCards[0] : null;
+
+      // Best card cell — if tied, show all tied cards
+      let bestCell, bestNote='';
+      if(b.card.rotating||b.card.rotatingNote) bestNote=`<span class="rotating-note">⚠ Rotating</span>`;
+
+      if(isTied){
+        bestCell = tied.map(t=>{
+          const tIss = getIssuer(t.card.issuer);
+          return `<span class="card-tag">${bankBadge(tIss.id,'sm')} ${t.card.name}</span>`;
+        }).join('<br>');
+        bestCell += `<br><span style="font-size:0.68rem;color:var(--green);font-weight:600">⚖️ Tied — use any</span>`;
+      } else {
+        bestCell = `<span class="card-tag">${bankBadge(bIss.id,'sm')} ${b.card.name}</span>${bestNote}`;
+      }
+
+      // Next best cell
+      let nextCell='<span style="color:var(--text3)">—</span>';
+      if(next){
+        const nIss=getIssuer(next.card.issuer);
+        const rateDiff = b.rate - next.rate;
+        nextCell=`<span class="card-tag">${bankBadge(nIss.id,'sm')} ${next.card.name}</span>
+          <br><span style="font-size:0.72rem;color:var(--text2)">${fmtRate(next.card,next.rate)} → ${earnedPer100(next.card,next.rate)}</span>
+          <br><span style="font-size:0.68rem;color:var(--text3)">${earnMath(next,100)}</span>
+          ${rateDiff>0?'<br><span style="font-size:0.68rem;color:#C41230">Best card earns '+rateDiff+'x more per dollar</span>':''}`;
+      }
+
+      html+=`<tr>
+        <td class="td-accent"><span style="background:${bIss.color}"></span></td>
+        <td style="white-space:nowrap">${r.cat.icon} ${r.cat.name}</td>
+        <td>${bestCell}</td>
+        <td><strong>${fmtRate(b.card,b.rate)}</strong><br><span style="font-size:0.68rem;color:var(--text3)">${earnMath(b,100)}</span></td>
+        <td style="color:var(--green);font-weight:700">${earnedPer100(b.card,b.rate)}</td>
+        <td>${nextCell}</td>
+      </tr>`;
+    });
+    html+=`</tbody></table></div></div>`;
+    area.innerHTML=html;
+  }
+}
+
+// ── NAV ──
+function showStep(n){
+  document.getElementById('step1panel').style.display=n===1?'':'none';
+  document.getElementById('step2panel').style.display=n===2?'':'none';
+  document.getElementById('step1ind').classList.toggle('active',n===1);
+  document.getElementById('step2ind').classList.toggle('active',n===2);
+  if(n===2){ renderCategories(); renderResults(); }
+}
+
+// ── INIT ──
+(function(){
+  renderWallet();
+  const d=new Date();
+  document.getElementById('footerDisclaimer').textContent=
+    `Rewards rates reflect ongoing earn rates (excluding introductory bonuses or sign-up offers) sourced from publicly available issuer information as of ${d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}. Rates may change. Rotating category cards reflect current quarter. This tool does not constitute financial advice.`;
+})();
+</script>
+</body>
+</html>
